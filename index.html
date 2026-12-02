@@ -1,1 +1,404 @@
-https://github.com/adhamatef1235-hue/music-player.git
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مشغل الأغاني الخاص بي</title>
+
+<style>
+body{
+font-family:Tahoma,sans-serif;
+background:#121212;
+color:white;
+margin:0;
+padding:20px;
+}
+
+.container{
+max-width:900px;
+margin:auto;
+}
+
+h1{
+text-align:center;
+color:#1DB954;
+}
+
+.player{
+background:#1f1f1f;
+padding:20px;
+border-radius:15px;
+}
+
+#cover{
+width:250px;
+height:250px;
+object-fit:cover;
+border-radius:15px;
+display:block;
+margin:auto;
+background:#333;
+}
+
+.current-song{
+text-align:center;
+font-size:22px;
+margin:15px 0;
+}
+
+.controls{
+display:flex;
+justify-content:center;
+gap:10px;
+flex-wrap:wrap;
+margin-top:15px;
+}
+
+button{
+background:#1DB954;
+border:none;
+padding:10px 20px;
+color:white;
+border-radius:8px;
+cursor:pointer;
+}
+
+button:hover{
+background:#19aa4d;
+}
+
+.song{
+background:#2b2b2b;
+padding:10px;
+margin:5px 0;
+border-radius:8px;
+cursor:pointer;
+}
+
+.song:hover{
+background:#3a3a3a;
+}
+
+.active{
+background:#1DB954 !important;
+}
+
+input[type="range"]{
+width:100%;
+}
+
+input[type="text"]{
+width:100%;
+padding:10px;
+border:none;
+border-radius:8px;
+margin:10px 0;
+}
+
+#lyrics{
+height:180px;
+overflow:auto;
+margin-top:20px;
+padding:15px;
+background:#181818;
+border-radius:10px;
+text-align:center;
+font-size:20px;
+line-height:2;
+}
+
+.lyric-active{
+color:#1DB954;
+font-weight:bold;
+font-size:24px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🎵 مشغل الأغاني</h1>
+
+<div class="player">
+
+<input type="file" id="musicFiles" multiple accept="audio/*">
+
+<br><br>
+
+<input type="file" id="lrcFile" accept=".lrc">
+
+<br><br>
+
+<img id="cover">
+
+<div class="current-song" id="currentSong">
+لم يتم اختيار أغنية
+</div>
+
+<input type="text" id="search" placeholder="ابحث عن أغنية">
+
+<audio id="audio"></audio>
+
+<input type="range" id="progress" value="0">
+
+<div class="controls">
+<button onclick="prevSong()">⏮ السابق</button>
+<button onclick="togglePlay()">▶ تشغيل / إيقاف</button>
+<button onclick="nextSong()">⏭ التالي</button>
+</div>
+
+<br>
+
+<input type="range"
+id="volume"
+min="0"
+max="1"
+step="0.01"
+value="1">
+
+<div id="lyrics">
+قم بتحميل ملف LRC
+</div>
+
+<div id="playlist"></div>
+
+</div>
+
+</div>
+
+<script>
+
+const audio=document.getElementById('audio');
+const playlist=document.getElementById('playlist');
+const currentSong=document.getElementById('currentSong');
+const progress=document.getElementById('progress');
+const volume=document.getElementById('volume');
+const search=document.getElementById('search');
+
+let songs=[];
+let currentIndex=0;
+let lyricsData=[];
+
+document.getElementById('musicFiles')
+.addEventListener('change',e=>{
+
+songs=Array.from(e.target.files);
+
+playlist.innerHTML='';
+
+songs.forEach((song,index)=>{
+
+const item=document.createElement('div');
+
+item.className='song';
+item.textContent=song.name;
+
+item.onclick=()=>{
+
+loadSong(index);
+audio.play();
+
+};
+
+playlist.appendChild(item);
+
+});
+
+if(songs.length){
+loadSong(0);
+}
+
+});
+
+search.addEventListener('input',()=>{
+
+const value=search.value.toLowerCase();
+
+document.querySelectorAll('.song')
+.forEach(song=>{
+
+song.style.display=
+song.textContent.toLowerCase()
+.includes(value)
+?'block'
+:'none';
+
+});
+
+});
+
+function loadSong(index){
+
+currentIndex=index;
+
+audio.src=
+URL.createObjectURL(songs[index]);
+
+currentSong.textContent=
+songs[index].name;
+
+document.querySelectorAll('.song')
+.forEach(e=>e.classList.remove('active'));
+
+document.querySelectorAll('.song')
+[index]
+.classList.add('active');
+
+}
+
+function togglePlay(){
+
+if(audio.paused){
+audio.play();
+}else{
+audio.pause();
+}
+
+}
+
+function nextSong(){
+
+if(!songs.length)return;
+
+currentIndex++;
+
+if(currentIndex>=songs.length)
+currentIndex=0;
+
+loadSong(currentIndex);
+
+audio.play();
+
+}
+
+function prevSong(){
+
+if(!songs.length)return;
+
+currentIndex--;
+
+if(currentIndex<0)
+currentIndex=songs.length-1;
+
+loadSong(currentIndex);
+
+audio.play();
+
+}
+
+audio.addEventListener('timeupdate',()=>{
+
+if(audio.duration){
+
+progress.value=
+(audio.currentTime/audio.duration)*100;
+
+}
+
+updateLyrics();
+
+});
+
+progress.addEventListener('input',()=>{
+
+if(audio.duration){
+
+audio.currentTime=
+(progress.value/100)
+*audio.duration;
+
+}
+
+});
+
+volume.addEventListener('input',()=>{
+
+audio.volume=volume.value;
+
+});
+
+audio.addEventListener('ended',nextSong);
+
+document.getElementById('lrcFile')
+.addEventListener('change',e=>{
+
+const file=e.target.files[0];
+
+if(!file) return;
+
+const reader=new FileReader();
+
+reader.onload=(x)=>{
+
+parseLRC(x.target.result);
+
+};
+
+reader.readAsText(file);
+
+});
+
+function parseLRC(text){
+
+lyricsData=[];
+
+const lines=text.split('\n');
+
+lines.forEach(line=>{
+
+const match=line.match(
+/\.*/
+);
+
+if(match){
+
+const min=parseInt(match[1]);
+
+const sec=parseFloat(match[2]);
+
+lyricsData.push({
+
+time:min*60+sec,
+
+text:match[3].trim()
+
+});
+
+}
+
+});
+
+lyricsData.sort(
+(a,b)=>a.time-b.time
+);
+
+}
+
+function updateLyrics(){
+
+let current='';
+
+for(let i=0;i<lyricsData.length;i++){
+
+if(audio.currentTime>=lyricsData[i].time){
+
+current=lyricsData[i].text;
+
+}
+
+}
+
+document.getElementById('lyrics')
+.innerHTML=
+'<div class="lyric-active">'+
+current+
+'</div>';
+
+}
+
+</script>
+
+</body>
+</html>
